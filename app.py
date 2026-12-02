@@ -7,7 +7,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# Professional cohesive dark palette (Slate + Indigo + Emerald + Amber)
+# Clean Teal & Soft Slate Light Theme Styling
 st.markdown(
     """
     <style>
@@ -15,83 +15,85 @@ st.markdown(
 
     .stApp {
         font-family: 'Inter', sans-serif;
-        background-color: #0B1120;
-        color: #E2E8F0;
+        background-color: #F1F5F9;
+        color: #0F172A;
     }
 
-    .app-header {
-        background: linear-gradient(120deg, #111827 0%, #1E293B 65%, #172554 100%);
-        border: 1px solid #334155;
-        border-radius: 14px;
-        padding: 22px 26px;
+    .teal-hero {
+        background: linear-gradient(135deg, #092027 0%, #0F4C5C 55%, #146C78 100%);
+        border-radius: 16px;
+        padding: 24px 28px;
+        color: #FFFFFF;
         margin-bottom: 18px;
+        box-shadow: 0 8px 20px rgba(15, 76, 92, 0.14);
     }
-    .app-header .badge {
+    .teal-hero .pill {
         display: inline-block;
-        background-color: rgba(99, 102, 241, 0.16);
-        color: #A5B4FC;
-        border: 1px solid rgba(129, 140, 248, 0.35);
+        background-color: rgba(255, 255, 255, 0.14);
+        color: #E2F1F5;
         font-size: 0.78rem;
         font-weight: 600;
-        padding: 3px 10px;
+        padding: 4px 12px;
         border-radius: 999px;
-        margin-bottom: 8px;
+        margin-bottom: 10px;
     }
-    .app-header h1 {
+    .teal-hero h1 {
         margin: 0;
-        font-size: 1.75rem;
+        font-size: 1.8rem;
         font-weight: 700;
-        color: #F8FAFC;
-        letter-spacing: -0.02em;
+        color: #FFFFFF;
     }
-    .app-header p {
-        margin: 6px 0 0 0;
-        color: #94A3B8;
-        font-size: 0.94rem;
+    .teal-hero p {
+        margin: 8px 0 0 0;
+        color: #D6EBF0;
+        font-size: 0.95rem;
+        line-height: 1.5;
     }
 
     div[data-testid="stMetric"] {
-        background-color: #111827;
-        border: 1px solid #1E293B;
+        background-color: #FFFFFF;
+        border: 1px solid #CBD5E1;
         border-radius: 12px;
         padding: 16px 18px;
-        transition: border-color 0.2s ease;
-    }
-    div[data-testid="stMetric"]:hover {
-        border-color: #6366F1;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     div[data-testid="stMetric"] label {
-        color: #94A3B8 !important;
+        color: #475569 !important;
         font-size: 0.85rem !important;
-        font-weight: 500 !important;
+        font-weight: 600 !important;
     }
     div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-        color: #F8FAFC !important;
+        color: #0F4C5C !important;
         font-weight: 700 !important;
     }
 
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
-        background-color: #111827;
+        background-color: #E2E8F0;
         padding: 6px;
         border-radius: 12px;
-        border: 1px solid #1E293B;
     }
     .stTabs [data-baseweb="tab"] {
         border-radius: 8px;
         padding: 8px 16px;
-        color: #94A3B8;
-        font-weight: 500;
+        color: #334155;
+        font-weight: 600;
     }
     .stTabs [aria-selected="true"] {
-        background-color: #4F46E5 !important;
+        background-color: #0F4C5C !important;
         color: #FFFFFF !important;
     }
 
-    .stButton > button, .stDownloadButton > button {
-        border-radius: 8px;
-        font-weight: 600;
-        border: 1px solid #334155;
+    .stButton > button, .stDownloadButton > button, button[kind="formSubmit"] {
+        background-color: #0F4C5C !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+        padding: 0.55rem 1.1rem !important;
+    }
+    .stButton > button:hover, .stDownloadButton > button:hover, button[kind="formSubmit"]:hover {
+        background-color: #093642 !important;
     }
     </style>
     """,
@@ -100,16 +102,16 @@ st.markdown(
 
 st.markdown(
     """
-    <div class="app-header">
-        <span class="badge">INVENTORY OPERATIONS</span>
+    <div class="teal-hero">
+        <span class="pill">VERSION 2.0</span>
         <h1>Smart Inventory Management System</h1>
-        <p>Real-time stock tracking, financial valuation, low-stock alerts, and category analytics</p>
+        <p>Turn stock numbers into clear insights: KPI metrics, inventory valuation, low-stock alerts, and category charts.</p>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# Initialize inventory in session_state
+# Initialize inventory inside session_state
 if "inventory" not in st.session_state:
     st.session_state.inventory = {
         101: {
@@ -151,7 +153,7 @@ if "inventory" not in st.session_state:
 
 
 def build_inventory_dataframe(inventory_dict: dict) -> pd.DataFrame:
-    """Convert inventory dictionary into a clean DataFrame."""
+    """Convert inventory dictionary into a formatted DataFrame."""
     rows = []
     for item_id, details in inventory_dict.items():
         qty = details["quantity"]
@@ -221,10 +223,10 @@ st.write("")
 
 # Low stock alerts
 if low_stock:
-    st.warning(f"{len(low_stock)} item(s) at or below reorder level:")
+    st.warning(f"{len(low_stock)} item(s) reached or fell below the reorder level:")
     st.dataframe(pd.DataFrame(low_stock), use_container_width=True, hide_index=True)
 else:
-    st.success("All inventory items are comfortably above their reorder level.")
+    st.success("All items are above their reorder level.")
 
 st.write("")
 
@@ -354,7 +356,7 @@ with tab4:
         chart_left, chart_right = st.columns(2)
         with chart_left:
             st.write("**Quantity vs. Reorder Level**")
-            st.bar_chart(df.set_index("Item Name")[["Quantity", "Reorder Level"]], color=["#6366F1", "#F59E0B"])
+            st.bar_chart(df.set_index("Item Name")[["Quantity", "Reorder Level"]], color=["#0F4C5C", "#D97706"])
         with chart_right:
             st.write("**Total Value by Category ($)**")
-            st.bar_chart(df.groupby("Category")["Total Value"].sum(), color="#10B981")
+            st.bar_chart(df.groupby("Category")["Total Value"].sum(), color="#0F766E")
