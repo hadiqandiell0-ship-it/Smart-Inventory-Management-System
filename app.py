@@ -7,8 +7,107 @@ st.set_page_config(
     layout="wide",
 )
 
-st.title("📦 Smart Inventory Management System")
-st.write("Track stock items, total inventory value, reorder alerts, and category performance.")
+# Professional cohesive dark palette (Slate + Indigo + Emerald + Amber)
+st.markdown(
+    """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    .stApp {
+        font-family: 'Inter', sans-serif;
+        background-color: #0B1120;
+        color: #E2E8F0;
+    }
+
+    .app-header {
+        background: linear-gradient(120deg, #111827 0%, #1E293B 65%, #172554 100%);
+        border: 1px solid #334155;
+        border-radius: 14px;
+        padding: 22px 26px;
+        margin-bottom: 18px;
+    }
+    .app-header .badge {
+        display: inline-block;
+        background-color: rgba(99, 102, 241, 0.16);
+        color: #A5B4FC;
+        border: 1px solid rgba(129, 140, 248, 0.35);
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+    }
+    .app-header h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #F8FAFC;
+        letter-spacing: -0.02em;
+    }
+    .app-header p {
+        margin: 6px 0 0 0;
+        color: #94A3B8;
+        font-size: 0.94rem;
+    }
+
+    div[data-testid="stMetric"] {
+        background-color: #111827;
+        border: 1px solid #1E293B;
+        border-radius: 12px;
+        padding: 16px 18px;
+        transition: border-color 0.2s ease;
+    }
+    div[data-testid="stMetric"]:hover {
+        border-color: #6366F1;
+    }
+    div[data-testid="stMetric"] label {
+        color: #94A3B8 !important;
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
+    }
+    div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
+        color: #F8FAFC !important;
+        font-weight: 700 !important;
+    }
+
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+        background-color: #111827;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid #1E293B;
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 8px;
+        padding: 8px 16px;
+        color: #94A3B8;
+        font-weight: 500;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: #4F46E5 !important;
+        color: #FFFFFF !important;
+    }
+
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 8px;
+        font-weight: 600;
+        border: 1px solid #334155;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+    <div class="app-header">
+        <span class="badge">INVENTORY OPERATIONS</span>
+        <h1>Smart Inventory Management System</h1>
+        <p>Real-time stock tracking, financial valuation, low-stock alerts, and category analytics</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Initialize inventory in session_state
 if "inventory" not in st.session_state:
@@ -111,25 +210,23 @@ total_value = calculate_total_inventory_value(st.session_state.inventory)
 low_stock = get_low_stock_items(st.session_state.inventory)
 total_units = int(df["Quantity"].sum()) if not df.empty else 0
 
-st.divider()
-
-# Summary metrics
+# Summary KPIs
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Total Items", len(st.session_state.inventory))
 col2.metric("Total Units", total_units)
 col3.metric("Inventory Value", f"${total_value:,.2f}")
-col4.metric("Low Stock Items", len(low_stock))
+col4.metric("Low Stock Alerts", len(low_stock))
 
-st.divider()
+st.write("")
 
 # Low stock alerts
 if low_stock:
-    st.warning(f"{len(low_stock)} item(s) need restocking:")
+    st.warning(f"{len(low_stock)} item(s) at or below reorder level:")
     st.dataframe(pd.DataFrame(low_stock), use_container_width=True, hide_index=True)
 else:
-    st.success("All items are above their reorder level.")
+    st.success("All inventory items are comfortably above their reorder level.")
 
-st.divider()
+st.write("")
 
 # Tabs for operations and analytics
 tab1, tab2, tab3, tab4 = st.tabs([
@@ -257,7 +354,7 @@ with tab4:
         chart_left, chart_right = st.columns(2)
         with chart_left:
             st.write("**Quantity vs. Reorder Level**")
-            st.bar_chart(df.set_index("Item Name")[["Quantity", "Reorder Level"]])
+            st.bar_chart(df.set_index("Item Name")[["Quantity", "Reorder Level"]], color=["#6366F1", "#F59E0B"])
         with chart_right:
             st.write("**Total Value by Category ($)**")
-            st.bar_chart(df.groupby("Category")["Total Value"].sum())
+            st.bar_chart(df.groupby("Category")["Total Value"].sum(), color="#10B981")
