@@ -212,4 +212,59 @@ with tab_add:
             new_reorder = st.number_input("حد إعادة الطلب", min_value=0, step=1, value=4)
 
         if st.form_submit_button("إضافة إلى المخزون"):
-            if not new
+            if not new_name:
+                st.error("يرجى إدخال اسم الصنف.")
+            elif int(new_id) in st.session_state.inventory:
+                st.error("الرقم التعريفي مستخدم مسبقاً.")
+            else:
+                st.session_state.inventory[int(new_id)] = {
+                    "name": new_name,
+                    "category": new_cat,
+                    "quantity": int(new_qty),
+                    "price": float(new_price),
+                    "reorder_level": int(new_reorder),
+                }
+                st.success(f"تمت إضافة ({new_name}) بنجاح.")
+                st.rerun()
+
+with tab_edit:
+    if not st.session_state.inventory:
+        st.info("لا توجد أصناف حالياً.")
+    else:
+        item_map = {f"{k} - {v['name']}": k for k, v in st.session_state.inventory.items()}
+        chosen_label = st.selectbox("اختر الصنف", list(item_map.keys()))
+        chosen_id = item_map[chosen_label]
+        cur = st.session_state.inventory[chosen_id]
+
+        with st.form("edit_form"):
+            e1, e2, e3 = st.columns(3)
+            with e1:
+                upd_qty = st.number_input("الكمية الجديدة", min_value=0, step=1, value=int(cur["quantity"]))
+            with e2:
+                upd_price = st.number_input("السعر الجديد", min_value=0.0, step=1.0, value=float(cur["price"]))
+            with e3:
+                upd_reorder = st.number_input("حد الطلب الجديد", min_value=0, step=1, value=int(cur["reorder_level"]))
+
+            if st.form_submit_button("حفظ التعديلات"):
+                st.session_state.inventory[chosen_id]["quantity"] = int(upd_qty)
+                st.session_state.inventory[chosen_id]["price"] = float(upd_price)
+                st.session_state.inventory[chosen_id]["reorder_level"] = int(upd_reorder)
+                st.success("تم تحديث بيانات الصنف.")
+                st.rerun()
+
+        if st.button("🗑️ حذف هذا الصنف"):
+            deleted = st.session_state.inventory.pop(chosen_id)["name"]
+            st.warning(f"تم حذف ({deleted}).")
+            st.rerun()
+
+with tab_charts:
+    if df.empty:
+        st.info("لا توجد بيانات للرسم البياني.")
+    else:
+        ch1, ch2 = st.columns(2)
+        with ch1:
+            st.caption("الكمية الحالية مقابل حد إعادة الطلب")
+            st.bar_chart(df.set_index("الصنف")[["الكمية", "حد الطلب"]])
+        with ch2:
+            st.caption("قيمة المخزون حسب الفئة")
+            st.bar_chart(df.groupby("الفئة")["القيمة الإجمالية"].sum())
