@@ -113,6 +113,7 @@ st.markdown(
 
 COLOR_OPTIONS = [
     "Burgundy",
+    "Black",
     "Obsidian Titanium",
     "Natural Titanium",
     "Cosmic Orange",
@@ -139,28 +140,12 @@ if "inventory" not in st.session_state:
         102: {
             "name": "iPhone 18 Pro Max",
             "category": "iPhone",
-            "color": "Obsidian Titanium",
+            "color": "Black",
             "quantity": 3,
             "price": 1299.0,
             "reorder_level": 5,
         },
         103: {
-            "name": "iPhone 18",
-            "category": "iPhone",
-            "color": "Sky Blue",
-            "quantity": 14,
-            "price": 849.0,
-            "reorder_level": 6,
-        },
-        104: {
-            "name": "iPhone Air",
-            "category": "iPhone",
-            "color": "Starlight",
-            "quantity": 4,
-            "price": 949.0,
-            "reorder_level": 4,
-        },
-        105: {
             "name": "MacBook Pro 14\" (M5)",
             "category": "MacBook",
             "color": "Space Black",
@@ -168,7 +153,7 @@ if "inventory" not in st.session_state:
             "price": 1699.0,
             "reorder_level": 3,
         },
-        106: {
+        104: {
             "name": "MacBook Air 15\" (M5)",
             "category": "MacBook",
             "color": "Midnight",
