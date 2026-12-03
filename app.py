@@ -350,4 +350,42 @@ with tab3:
                 updated_color = st.selectbox("Color", COLOR_OPTIONS, index=color_idx)
             with u2:
                 updated_qty = int(
-                    st.number_input("
+                    st.number_input("Quantity", min_value=0, step=1, value=int(current_item["quantity"]))
+                )
+            with u3:
+                updated_price = float(
+                    st.number_input("Unit Price ($)", min_value=0.0, step=10.0, value=float(current_item["price"]))
+                )
+            with u4:
+                updated_reorder = int(
+                    st.number_input("Reorder Level", min_value=0, step=1, value=int(current_item["reorder_level"]))
+                )
+
+            if st.form_submit_button("Update Device"):
+                st.session_state.inventory[selected_id]["color"] = updated_color
+                st.session_state.inventory[selected_id]["quantity"] = updated_qty
+                st.session_state.inventory[selected_id]["price"] = updated_price
+                st.session_state.inventory[selected_id]["reorder_level"] = updated_reorder
+                st.success(f"Updated '{current_item['name']}' successfully.")
+                st.rerun()
+
+        if st.button("Delete Device"):
+            removed_item = st.session_state.inventory.pop(selected_id)
+            st.warning(f"Deleted '{removed_item['name']} ({removed_item['color']})' from inventory.")
+            st.rerun()
+
+with tab4:
+    st.subheader("Visual Analytics")
+    if df.empty:
+        st.info("Add devices to view charts.")
+    else:
+        chart_df = df.copy()
+        chart_df["Device"] = chart_df["Model"] + " (" + chart_df["Color"] + ")"
+
+        chart_left, chart_right = st.columns(2)
+        with chart_left:
+            st.write("**Quantity vs. Reorder Level by Device**")
+            st.bar_chart(chart_df.set_index("Device")[["Quantity", "Reorder Level"]], color=["#0F4C5C", "#D97706"])
+        with chart_right:
+            st.write("**Total Value by Category ($)**")
+            st.bar_chart(chart_df.groupby("Category")["Total Value"].sum(), color="#0F766E")
