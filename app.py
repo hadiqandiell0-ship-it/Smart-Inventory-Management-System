@@ -1,6 +1,3 @@
-import streamlit as st
-import pandas as pd
-
 # Lab 2 & Lab 3: Variables, data types (str, int, float), and f-strings
 
 # Item 1: iPhone 18 Pro Max (Burgundy)
