@@ -1,391 +1,391 @@
-import streamlit as st
+import json
+from pathlib import Path
+
 import pandas as pd
+import streamlit as st
 
-st.set_page_config(
-    page_title="Smart Inventory Management System",
-    page_icon="📦",
-    layout="wide",
+st.set_page_config(page_title="Smart Inventory Management System", page_icon="📦", layout="wide")
+
+DATA_FILE = Path(__file__).with_name("inventory.json")
+USD_TO_JOD = 0.709  # سعر الربط الرسمي: 1 دولار = 0.709 دينار
+
+# ---------------------------------------------------------------- Translations
+# key: (English, Arabic)
+TEXT = {
+    "title": ("Smart Inventory Management System", "نظام إدارة المخزون الذكي"),
+    "subtitle": (
+        "Track Apple devices by color, monitor valuation, and manage reorder alerts.",
+        "تتبّع أجهزة Apple حسب اللون، وراقب قيمة المخزون وتنبيهات إعادة الطلب.",
+    ),
+    "menu": ("Menu", "القائمة"),
+    "currency": ("Currency", "العملة"),
+    "dashboard": ("🏠 Dashboard", "🏠 الرئيسية"),
+    "inventory": ("📋 Inventory", "📋 المخزون"),
+    "add": ("➕ Add Device", "➕ إضافة جهاز"),
+    "stock": ("🔄 Sell / Restock", "🔄 بيع / تزويد"),
+    "edit": ("✏️ Edit / Delete", "✏️ تعديل / حذف"),
+    "charts": ("📊 Charts", "📊 الرسوم البيانية"),
+    "skus": ("Total SKUs", "عدد الأصناف"),
+    "units": ("Total Units", "إجمالي القطع"),
+    "value": ("Inventory Value", "قيمة المخزون"),
+    "alerts": ("Low Stock Alerts", "تنبيهات النقص"),
+    "low_msg": ("Items at or below the reorder level:", "أصناف وصلت لحد إعادة الطلب أو أقل:"),
+    "all_ok": ("All devices are above their reorder level.", "جميع الأجهزة فوق حد إعادة الطلب."),
+    "search": ("Search by ID, Model, or Color", "ابحث بالرقم أو الموديل أو اللون"),
+    "category": ("Category", "الفئة"),
+    "status": ("Status", "الحالة"),
+    "all": ("All", "الكل"),
+    "in": ("In Stock", "متوفر"),
+    "low": ("Low Stock", "مخزون منخفض"),
+    "id": ("ID", "الرقم"),
+    "model": ("Model", "الموديل"),
+    "color": ("Color", "اللون"),
+    "qty": ("Quantity", "الكمية"),
+    "reorder": ("Reorder Level", "حد إعادة الطلب"),
+    "price": ("Unit Price", "سعر القطعة"),
+    "total": ("Total Value", "القيمة الإجمالية"),
+    "suggested": ("Suggested Restock", "كمية الطلب المقترحة"),
+    "download": ("Download CSV Report", "تنزيل تقرير CSV"),
+    "item_id": ("Item ID", "رقم الصنف"),
+    "model_name": ("Model Name", "اسم الموديل"),
+    "add_btn": ("Add Device", "إضافة الجهاز"),
+    "no_name": ("Please enter a model name.", "الرجاء إدخال اسم الموديل."),
+    "dup_id": ("Item ID already exists.", "رقم الصنف مستخدم مسبقاً."),
+    "added": ("Device added.", "تمت إضافة الجهاز."),
+    "select": ("Select Device", "اختر الجهاز"),
+    "amount": ("Number of units", "عدد القطع"),
+    "sell": ("Sell", "بيع"),
+    "restock": ("Restock", "تزويد"),
+    "not_enough": ("Not enough units in stock.", "الكمية المتوفرة لا تكفي."),
+    "stock_done": ("Stock updated.", "تم تحديث الكمية."),
+    "save": ("Save Changes", "حفظ التعديلات"),
+    "saved": ("Device updated.", "تم تعديل الجهاز."),
+    "confirm": ("I confirm deleting this device", "أؤكد حذف هذا الجهاز"),
+    "delete": ("Delete Device", "حذف الجهاز"),
+    "deleted": ("Device deleted.", "تم حذف الجهاز."),
+    "empty": ("No devices yet.", "لا توجد أجهزة بعد."),
+    "chart_qty": ("Quantity vs. Reorder Level", "الكمية مقابل حد إعادة الطلب"),
+    "chart_value": ("Total Value by Category", "قيمة المخزون حسب الفئة"),
+}
+
+COLORS = {
+    "Burgundy": "خمري",
+    "Black": "أسود",
+    "Space Black": "أسود فلكي",
+    "Natural Titanium": "تيتانيوم طبيعي",
+    "Silver": "فضي",
+    "Midnight": "سماء الليل",
+    "Starlight": "ضوء النجوم",
+}
+CATEGORIES = {"iPhone": "آيفون", "MacBook": "ماك بوك", "Apple Watch": "ساعة Apple"}
+
+DEFAULT_ROWS = [
+    (101, "iPhone 18 Pro Max", "iPhone", "Burgundy", 9, 1299.0, 5),
+    (102, "iPhone 18 Pro Max", "iPhone", "Black", 3, 1299.0, 5),
+    (103, "iPhone 18 Pro", "iPhone", "Burgundy", 11, 1149.0, 5),
+    (104, "iPhone 18 Pro", "iPhone", "Black", 4, 1149.0, 5),
+    (105, 'MacBook Pro 16" (M5 Max)', "MacBook", "Space Black", 6, 2499.0, 3),
+    (106, "Apple Watch Series 12", "Apple Watch", "Black", 2, 429.0, 4),
+]
+
+
+# ---------------------------------------------------------------- Data
+def load_inventory():
+    if DATA_FILE.exists():
+        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        return {int(k): v for k, v in data.items()}
+    keys = ("name", "category", "color", "quantity", "price", "reorder_level")
+    return {row[0]: dict(zip(keys, row[1:])) for row in DEFAULT_ROWS}
+
+
+def save_and_rerun(message_key):
+    DATA_FILE.write_text(
+        json.dumps(st.session_state.inventory, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    st.session_state.flash = message_key
+    st.rerun()
+
+
+if "inventory" not in st.session_state:
+    st.session_state.inventory = load_inventory()
+inventory = st.session_state.inventory
+
+# ---------------------------------------------------------------- Sidebar
+PAGES = ["dashboard", "inventory", "add", "stock", "edit", "charts"]
+st.session_state.setdefault("lang", "ar")
+st.session_state.setdefault("currency", "JOD")
+st.session_state.setdefault("page", "dashboard")
+
+
+def remember(name):
+    st.session_state[name] = st.session_state[f"_{name}"]
+
+
+def sticky_radio(label, name, options, format_func=str):
+    """Radio that keeps its value when the language (and so its labels) changes."""
+    st.sidebar.radio(
+        label,
+        options,
+        index=options.index(st.session_state[name]),
+        format_func=format_func,
+        key=f"_{name}",
+        on_change=remember,
+        args=(name,),
+    )
+    return st.session_state[name]
+
+
+lang = sticky_radio(
+    "Language / اللغة", "lang", ["ar", "en"], lambda x: {"ar": "العربية", "en": "English"}[x]
 )
+AR = lang == "ar"
 
-# Clean Teal & Soft Slate Light Theme Styling
+
+def t(key):
+    return TEXT[key][1 if AR else 0]
+
+
+def color_name(c):
+    return COLORS.get(c, c) if AR else c
+
+
+def category_name(c):
+    return CATEGORIES.get(c, c) if AR else c
+
+
+currency = sticky_radio(
+    t("currency"),
+    "currency",
+    ["JOD", "USD"],
+    lambda c: {"JOD": "دينار أردني" if AR else "Jordanian Dinar", "USD": "دولار أمريكي" if AR else "US Dollar"}[c],
+)
+rate = USD_TO_JOD if currency == "JOD" else 1.0
+symbol = ("د.أ" if AR else "JOD") if currency == "JOD" else "$"
+
+page = sticky_radio(t("menu"), "page", PAGES, t)
+
+
+def money(usd):
+    return f"{usd * rate:,.2f} {symbol}"
+
+
+# ---------------------------------------------------------------- Style
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-    .stApp {
-        font-family: 'Inter', sans-serif;
-        background-color: #F1F5F9;
-        color: #0F172A;
-    }
-
+    .stApp { background-color: #F1F5F9; color: #0F172A; }
     .teal-hero {
         background: linear-gradient(135deg, #092027 0%, #0F4C5C 55%, #146C78 100%);
-        border-radius: 16px;
-        padding: 24px 28px;
-        color: #FFFFFF;
-        margin-bottom: 18px;
-        box-shadow: 0 8px 20px rgba(15, 76, 92, 0.14);
+        border-radius: 16px; padding: 24px 28px; margin-bottom: 18px;
     }
-    .teal-hero .pill {
-        display: inline-block;
-        background-color: rgba(255, 255, 255, 0.14);
-        color: #E2F1F5;
-        font-size: 0.78rem;
-        font-weight: 600;
-        padding: 4px 12px;
-        border-radius: 999px;
-        margin-bottom: 10px;
-    }
-    .teal-hero h1 {
-        margin: 0;
-        font-size: 1.8rem;
-        font-weight: 700;
-        color: #FFFFFF;
-    }
-    .teal-hero p {
-        margin: 8px 0 0 0;
-        color: #D6EBF0;
-        font-size: 0.95rem;
-        line-height: 1.5;
-    }
-
+    .teal-hero h1 { margin: 0; font-size: 1.8rem; color: #FFFFFF; }
+    .teal-hero p { margin: 8px 0 0 0; color: #D6EBF0; }
     div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 12px;
-        padding: 16px 18px;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        background-color: #FFFFFF; border: 1px solid #CBD5E1;
+        border-radius: 12px; padding: 16px 18px;
     }
-    div[data-testid="stMetric"] label {
-        color: #475569 !important;
-        font-size: 0.85rem !important;
-        font-weight: 600 !important;
-    }
-    div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
-        color: #0F4C5C !important;
-        font-weight: 700 !important;
-    }
-
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background-color: #E2E8F0;
-        padding: 6px;
-        border-radius: 12px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        border-radius: 8px;
-        padding: 8px 16px;
-        color: #334155;
-        font-weight: 600;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #0F4C5C !important;
-        color: #FFFFFF !important;
-    }
-
-    .stButton > button, .stDownloadButton > button, button[kind="formSubmit"] {
-        background-color: #0F4C5C !important;
-        color: #FFFFFF !important;
-        border: none !important;
-        border-radius: 10px !important;
-        font-weight: 600 !important;
-        padding: 0.55rem 1.1rem !important;
-    }
-    .stButton > button:hover, .stDownloadButton > button:hover, button[kind="formSubmit"]:hover {
-        background-color: #093642 !important;
+    div[data-testid="stMetricValue"] { color: #0F4C5C; font-weight: 700; }
+    .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+        background-color: #0F4C5C; color: #FFFFFF; border: none; border-radius: 10px;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
+if AR:
+    st.markdown(
+        """
+        <style>
+        [data-testid="stMainBlockContainer"], [data-testid="stSidebarContent"] {
+            direction: rtl; text-align: right;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 st.markdown(
-    """
-    <div class="teal-hero">
-        <span class="pill">iSYSTEM INVENTORY • 2026</span>
-        <h1>Smart Inventory Management System</h1>
-        <p>Track latest Apple devices (iPhone 18 Pro Series, M5 MacBooks & Apple Watch) by color, monitor valuation, and manage reorder alerts.</p>
-    </div>
-    """,
+    f'<div class="teal-hero"><h1>{t("title")}</h1><p>{t("subtitle")}</p></div>',
     unsafe_allow_html=True,
 )
 
-COLOR_OPTIONS = [
-    "Burgundy",
-    "Black",
-    "Space Black",
-    "Natural Titanium",
-    "Silver",
-    "Midnight",
-    "Starlight",
-]
+if "flash" in st.session_state:
+    st.success(t(st.session_state.pop("flash")))
 
-CATEGORY_OPTIONS = ["iPhone", "MacBook", "Apple Watch"]
 
-# Initialize inventory in session_state
-if "inventory" not in st.session_state:
-    st.session_state.inventory = {
-        101: {
-            "name": "iPhone 18 Pro Max",
-            "category": "iPhone",
-            "color": "Burgundy",
-            "quantity": 9,
-            "price": 1299.0,
-            "reorder_level": 5,
-        },
-        102: {
-            "name": "iPhone 18 Pro Max",
-            "category": "iPhone",
-            "color": "Black",
-            "quantity": 3,
-            "price": 1299.0,
-            "reorder_level": 5,
-        },
-        103: {
-            "name": "iPhone 18 Pro",
-            "category": "iPhone",
-            "color": "Burgundy",
-            "quantity": 11,
-            "price": 1149.0,
-            "reorder_level": 5,
-        },
-        104: {
-            "name": "iPhone 18 Pro",
-            "category": "iPhone",
-            "color": "Black",
-            "quantity": 4,
-            "price": 1149.0,
-            "reorder_level": 5,
-        },
-        105: {
-            "name": "MacBook Pro 16\" (M5 Max)",
-            "category": "MacBook",
-            "color": "Space Black",
-            "quantity": 6,
-            "price": 2499.0,
-            "reorder_level": 3,
-        },
-        106: {
-            "name": "Apple Watch Series 12",
-            "category": "Apple Watch",
-            "color": "Black",
-            "quantity": 2,
-            "price": 429.0,
-            "reorder_level": 4,
-        },
-    }
+# ---------------------------------------------------------------- Helpers
+def is_low(item):
+    return item["quantity"] <= item["reorder_level"]
 
-rows = []
-low_stock = []
-total_value = 0.0
-total_units = 0
 
-for item_id, details in st.session_state.inventory.items():
-    qty = int(details["quantity"])
-    price = float(details["price"])
-    reorder = int(details["reorder_level"])
-    item_total = qty * price
-
-    total_value += item_total
-    total_units += qty
-
-    if qty <= reorder:
-        status = "Low Stock"
-        suggested_order = (reorder * 2) - qty
-        if suggested_order < 1:
-            suggested_order = 1
-        low_stock.append({
-            "ID": item_id,
-            "Model": details["name"],
-            "Color": details["color"],
-            "Current Quantity": qty,
-            "Reorder Level": reorder,
-            "Suggested Restock": suggested_order,
+def build_table():
+    rows = []
+    for item_id, d in inventory.items():
+        rows.append({
+            "id": item_id,
+            "model": d["name"],
+            "category": category_name(d["category"]),
+            "color": color_name(d["color"]),
+            "qty": d["quantity"],
+            "reorder": d["reorder_level"],
+            "price": round(d["price"] * rate, 2),
+            "total": round(d["quantity"] * d["price"] * rate, 2),
+            "status": t("low") if is_low(d) else t("in"),
         })
+    cols = ["id", "model", "category", "color", "qty", "reorder", "price", "total", "status"]
+    return pd.DataFrame(rows, columns=cols)
+
+
+def show_table(df):
+    labels = {c: t(c) for c in df.columns}
+    for c in ("price", "total"):
+        if c in labels:
+            labels[c] = f"{t(c)} ({symbol})"
+    st.dataframe(df.rename(columns=labels), width="stretch", hide_index=True)
+    return df.rename(columns=labels)
+
+
+def pick_device():
+    return st.selectbox(
+        t("select"),
+        list(inventory),
+        format_func=lambda i: f"{i} - {inventory[i]['name']} ({color_name(inventory[i]['color'])})",
+    )
+
+
+# ---------------------------------------------------------------- Pages
+if page == "dashboard":
+    c1, c2 = st.columns(2)
+    c1.metric(t("skus"), len(inventory))
+    c2.metric(t("units"), sum(d["quantity"] for d in inventory.values()))
+    c3, c4 = st.columns(2)
+    c3.metric(t("value"), money(sum(d["quantity"] * d["price"] for d in inventory.values())))
+    low = {i: d for i, d in inventory.items() if is_low(d)}
+    c4.metric(t("alerts"), len(low))
+
+    if low:
+        st.warning(t("low_msg"))
+        show_table(pd.DataFrame([{
+            "id": i,
+            "model": d["name"],
+            "color": color_name(d["color"]),
+            "qty": d["quantity"],
+            "reorder": d["reorder_level"],
+            "suggested": max(d["reorder_level"] * 2 - d["quantity"], 1),
+        } for i, d in low.items()]))
     else:
-        status = "In Stock"
+        st.success(t("all_ok"))
 
-    rows.append({
-        "ID": item_id,
-        "Model": details["name"],
-        "Category": details["category"],
-        "Color": details["color"],
-        "Quantity": qty,
-        "Reorder Level": reorder,
-        "Unit Price": round(price, 2),
-        "Total Value": round(item_total, 2),
-        "Status": status,
-    })
+elif page == "inventory":
+    df = build_table()
+    s1, s2, s3 = st.columns([2, 1, 1])
+    query = s1.text_input(t("search")).strip().lower()
+    cat = s2.selectbox(t("category"), ["all", *CATEGORIES],
+                       format_func=lambda c: t("all") if c == "all" else category_name(c))
+    status = s3.selectbox(t("status"), ["all", "in", "low"], format_func=t)
 
-columns = [
-    "ID",
-    "Model",
-    "Category",
-    "Color",
-    "Quantity",
-    "Reorder Level",
-    "Unit Price",
-    "Total Value",
-    "Status",
-]
-df = pd.DataFrame(rows, columns=columns) if len(rows) > 0 else pd.DataFrame(columns=columns)
+    if query:
+        # يبحث باللون بالعربي والإنجليزي
+        ids = [
+            i for i, d in inventory.items()
+            if query in f"{i} {d['name']} {d['color']} {COLORS.get(d['color'], '')}".lower()
+        ]
+        df = df[df["id"].isin(ids)]
+    if cat != "all":
+        df = df[df["category"] == category_name(cat)]
+    if status != "all":
+        df = df[df["status"] == t(status)]
 
-# Summary KPIs
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Total SKUs", len(st.session_state.inventory))
-col2.metric("Total Units", total_units)
-col3.metric("Inventory Value", f"${total_value:,.2f}")
-col4.metric("Low Stock Alerts", len(low_stock))
-
-st.write("")
-
-# Low stock alerts
-if len(low_stock) > 0:
-    st.warning(f"{len(low_stock)} item(s) reached or fell below the reorder level:")
-    st.dataframe(pd.DataFrame(low_stock), use_container_width=True, hide_index=True)
-else:
-    st.success("All Apple devices are above their reorder level.")
-
-st.write("")
-
-# Tabs
-tab1, tab2, tab3, tab4 = st.tabs([
-    "Inventory Table",
-    "Add Device",
-    "Update / Delete",
-    "Charts",
-])
-
-with tab1:
-    st.subheader("iSystem Stock Overview")
-    search_col, cat_col, status_col = st.columns([2, 1, 1])
-
-    with search_col:
-        search_query = st.text_input("Search by ID, Model, or Color").strip().lower()
-    with cat_col:
-        cat_filter = st.selectbox("Category", ["All"] + CATEGORY_OPTIONS)
-    with status_col:
-        status_filter = st.selectbox("Status", ["All", "In Stock", "Low Stock"])
-
-    filtered_df = df.copy()
-    if search_query != "" and not filtered_df.empty:
-        mask = (
-            filtered_df["Model"].str.lower().str.contains(search_query, na=False)
-            | filtered_df["Color"].str.lower().str.contains(search_query, na=False)
-            | filtered_df["ID"].astype(str).str.contains(search_query, na=False)
-        )
-        filtered_df = filtered_df[mask]
-
-    if cat_filter != "All" and not filtered_df.empty:
-        filtered_df = filtered_df[filtered_df["Category"] == cat_filter]
-
-    if status_filter != "All" and not filtered_df.empty:
-        filtered_df = filtered_df[filtered_df["Status"] == status_filter]
-
-    st.dataframe(filtered_df, use_container_width=True, hide_index=True)
-
-    if not filtered_df.empty:
-        csv_bytes = filtered_df.to_csv(index=False).encode("utf-8")
+    shown = show_table(df)
+    if not df.empty:
         st.download_button(
-            label="Download CSV Report",
-            data=csv_bytes,
-            file_name="isystem_inventory_report.csv",
+            t("download"),
+            shown.to_csv(index=False).encode("utf-8-sig"),  # ليظهر العربي صح في Excel
+            file_name=f"inventory_{currency}.csv",
             mime="text/csv",
         )
 
-with tab2:
-    st.subheader("Add New Apple Device")
-    with st.form("add_device_form", clear_on_submit=True):
-        left_col, right_col = st.columns(2)
+elif page == "add":
+    with st.form("add_form", clear_on_submit=True):
+        left, right = st.columns(2)
+        with left:
+            new_id = int(st.number_input(t("item_id"), min_value=1, step=1,
+                                         value=max(inventory, default=100) + 1))
+            new_cat = st.selectbox(t("category"), list(CATEGORIES), format_func=category_name)
+            new_name = st.text_input(t("model_name")).strip()
+            new_color = st.selectbox(t("color"), list(COLORS), format_func=color_name)
+        with right:
+            new_qty = int(st.number_input(t("qty"), min_value=0, step=1, value=5))
+            new_price = st.number_input(f"{t('price')} ({symbol})", min_value=0.0, step=10.0,
+                                        value=round(1149 * rate, 2))
+            new_reorder = int(st.number_input(t("reorder"), min_value=0, step=1, value=4))
 
-        with left_col:
-            new_id = int(st.number_input("Item ID", min_value=1, step=1))
-            new_category = st.selectbox("Category", CATEGORY_OPTIONS)
-            new_name = st.text_input("Model Name (e.g., iPhone 18 Pro, Apple Watch Ultra 3)").strip()
-            new_color = st.selectbox("Color", COLOR_OPTIONS)
-
-        with right_col:
-            new_quantity = int(st.number_input("Quantity", min_value=0, step=1, value=5))
-            new_price = float(st.number_input("Unit Price ($)", min_value=0.0, step=10.0, value=1149.0))
-            new_reorder = int(st.number_input("Reorder Level", min_value=0, step=1, value=4))
-
-        submitted = st.form_submit_button("Add Device")
-        if submitted:
-            if new_name == "":
-                st.error("Please enter a device model name.")
-            elif new_id in st.session_state.inventory:
-                st.error("Item ID already exists. Please enter a unique ID.")
+        if st.form_submit_button(t("add_btn")):
+            if not new_name:
+                st.error(t("no_name"))
+            elif new_id in inventory:
+                st.error(t("dup_id"))
             else:
-                st.session_state.inventory[new_id] = {
-                    "name": new_name,
-                    "category": new_category,
-                    "color": new_color,
-                    "quantity": new_quantity,
-                    "price": new_price,
-                    "reorder_level": new_reorder,
+                inventory[new_id] = {
+                    "name": new_name, "category": new_cat, "color": new_color,
+                    "quantity": new_qty, "price": new_price / rate, "reorder_level": new_reorder,
                 }
-                st.success(f"Added '{new_name} ({new_color})' to inventory.")
-                st.rerun()
+                save_and_rerun("added")
 
-with tab3:
-    st.subheader("Update or Delete Existing Device")
-    if len(st.session_state.inventory) == 0:
-        st.info("No devices available in inventory.")
-    else:
-        item_options = {}
-        for item_id, details in st.session_state.inventory.items():
-            label = f"{item_id} - {details['name']} ({details['color']})"
-            item_options[label] = item_id
+elif not inventory:
+    st.info(t("empty"))
 
-        selected_label = st.selectbox("Select Device", list(item_options.keys()))
-        selected_id = item_options[selected_label]
-        current_item = st.session_state.inventory[selected_id]
+elif page == "stock":
+    item = inventory[pick_device()]
+    st.metric(t("qty"), item["quantity"])
+    amount = int(st.number_input(t("amount"), min_value=1, step=1))
+    b1, b2 = st.columns(2)
+    if b1.button(t("sell"), width="stretch"):
+        if amount > item["quantity"]:
+            st.error(t("not_enough"))
+        else:
+            item["quantity"] -= amount
+            save_and_rerun("stock_done")
+    if b2.button(t("restock"), width="stretch"):
+        item["quantity"] += amount
+        save_and_rerun("stock_done")
 
-        with st.form("update_device_form"):
-            u1, u2, u3, u4 = st.columns(4)
-            with u1:
-                current_color = current_item["color"]
-                color_idx = COLOR_OPTIONS.index(current_color) if current_color in COLOR_OPTIONS else 0
-                updated_color = st.selectbox("Color", COLOR_OPTIONS, index=color_idx)
-            with u2:
-                updated_qty = int(
-                    st.number_input("Quantity", min_value=0, step=1, value=int(current_item["quantity"]))
-                )
-            with u3:
-                updated_price = float(
-                    st.number_input("Unit Price ($)", min_value=0.0, step=10.0, value=float(current_item["price"]))
-                )
-            with u4:
-                updated_reorder = int(
-                    st.number_input("Reorder Level", min_value=0, step=1, value=int(current_item["reorder_level"]))
-                )
+elif page == "edit":
+    item_id = pick_device()
+    item = inventory[item_id]
+    shown_price = round(item["price"] * rate, 2)
 
-            if st.form_submit_button("Update Device"):
-                st.session_state.inventory[selected_id]["color"] = updated_color
-                st.session_state.inventory[selected_id]["quantity"] = updated_qty
-                st.session_state.inventory[selected_id]["price"] = updated_price
-                st.session_state.inventory[selected_id]["reorder_level"] = updated_reorder
-                st.success(f"Updated '{current_item['name']}' successfully.")
-                st.rerun()
+    with st.form(f"edit_{item_id}_{currency}"):
+        name = st.text_input(t("model_name"), value=item["name"]).strip()
+        color_list = list(COLORS)
+        color = st.selectbox(t("color"), color_list, format_func=color_name,
+                             index=color_list.index(item["color"]) if item["color"] in color_list else 0)
+        qty = int(st.number_input(t("qty"), min_value=0, step=1, value=item["quantity"]))
+        price = st.number_input(f"{t('price')} ({symbol})", min_value=0.0, step=10.0, value=shown_price)
+        reorder = int(st.number_input(t("reorder"), min_value=0, step=1, value=item["reorder_level"]))
 
-        if st.button("Delete Device"):
-            removed_item = st.session_state.inventory.pop(selected_id)
-            st.warning(f"Deleted '{removed_item['name']} ({removed_item['color']})' from inventory.")
-            st.rerun()
+        if st.form_submit_button(t("save")):
+            if not name:
+                st.error(t("no_name"))
+            else:
+                # لا تغيّر السعر الأصلي إذا لم يعدّله المستخدم (تجنّب فروق التقريب)
+                new_price = item["price"] if abs(price - shown_price) < 0.001 else price / rate
+                item.update(name=name, color=color, quantity=qty, price=new_price, reorder_level=reorder)
+                save_and_rerun("saved")
 
-with tab4:
-    st.subheader("Visual Analytics")
-    if df.empty:
-        st.info("Add devices to view charts.")
-    else:
-        chart_df = df.copy()
-        chart_df["Device"] = chart_df["Model"] + " (" + chart_df["Color"] + ")"
+    sure = st.checkbox(t("confirm"), key=f"sure_{item_id}")
+    if st.button(t("delete"), disabled=not sure):
+        inventory.pop(item_id)
+        save_and_rerun("deleted")
 
-        chart_left, chart_right = st.columns(2)
-        with chart_left:
-            st.write("**Quantity vs. Reorder Level by Device**")
-            st.bar_chart(chart_df.set_index("Device")[["Quantity", "Reorder Level"]], color=["#0F4C5C", "#D97706"])
-        with chart_right:
-            st.write("**Total Value by Category ($)**")
-            st.bar_chart(chart_df.groupby("Category")["Total Value"].sum(), color="#0F766E")
+elif page == "charts":
+    df = build_table()
+    df["device"] = df["model"] + " (" + df["color"] + ")"
+    st.subheader(t("chart_qty"))
+    st.bar_chart(
+        df.set_index("device")[["qty", "reorder"]].rename(columns={"qty": t("qty"), "reorder": t("reorder")}),
+        color=["#0F4C5C", "#D97706"],
+        stack=False,
+    )
+    st.subheader(f"{t('chart_value')} ({symbol})")
+    st.bar_chart(df.groupby("category")["total"].sum(), color="#0F766E")
