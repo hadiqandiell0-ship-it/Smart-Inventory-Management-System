@@ -121,9 +121,9 @@ def remember(name):
     st.session_state[name] = st.session_state[f"_{name}"]
 
 
-def sticky_radio(label, name, options, format_func=str):
-    """Radio that keeps its value when the language (and so its labels) changes."""
-    st.sidebar.radio(
+def dropdown(label, name, options, format_func):
+    """Dropdown that keeps its value when the language changes."""
+    st.selectbox(
         label,
         options,
         index=options.index(st.session_state[name]),
@@ -135,9 +135,19 @@ def sticky_radio(label, name, options, format_func=str):
     return st.session_state[name]
 
 
-lang = sticky_radio(
-    "Language / اللغة", "lang", ["ar", "en"], lambda x: {"ar": "العربية", "en": "English"}[x]
-)
+def go(target):
+    st.session_state.page = target
+
+
+# العنوان والقائمة فوق، والإعدادات تحت (نحجز مكان القائمة لأنها تعتمد على اللغة)
+header_box = st.sidebar.container()
+menu_box = st.sidebar.container()
+st.sidebar.divider()
+settings_box = st.sidebar.container()
+
+with settings_box:
+    lang = dropdown("🌐 اللغة / Language", "lang", ["ar", "en"],
+                    lambda x: {"ar": "العربية", "en": "English"}[x])
 AR = lang == "ar"
 
 
@@ -153,16 +163,18 @@ def category_name(c):
     return CATEGORIES.get(c, c) if AR else c
 
 
-currency = sticky_radio(
-    t("currency"),
-    "currency",
-    ["JOD", "USD"],
-    lambda c: {"JOD": "دينار أردني" if AR else "Jordanian Dinar", "USD": "دولار أمريكي" if AR else "US Dollar"}[c],
-)
+CURRENCIES = {"JOD": ("Jordanian Dinar", "دينار أردني"), "USD": ("US Dollar", "دولار أمريكي")}
+with settings_box:
+    currency = dropdown(f"💰 {t('currency')}", "currency", list(CURRENCIES),
+                        lambda c: CURRENCIES[c][1 if AR else 0])
 rate = USD_TO_JOD if currency == "JOD" else 1.0
 symbol = ("د.أ" if AR else "JOD") if currency == "JOD" else "$"
 
-page = sticky_radio(t("menu"), "page", PAGES, t)
+page = st.session_state.page
+header_box.subheader(f"📦 {t('menu')}")
+for name in PAGES:
+    menu_box.button(t(name), key=f"nav_{name}", on_click=go, args=(name,), width="stretch",
+                    type="primary" if name == page else "secondary")
 
 
 def money(usd):
@@ -185,9 +197,16 @@ st.markdown(
         border-radius: 12px; padding: 16px 18px;
     }
     div[data-testid="stMetricValue"] { color: #0F4C5C; font-weight: 700; }
-    .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+    [data-testid="stMain"] .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
         background-color: #0F4C5C; color: #FFFFFF; border: none; border-radius: 10px;
     }
+    [data-testid="stSidebar"] button[kind="primary"] {
+        background-color: #0F4C5C; border-color: #0F4C5C; color: #FFFFFF;
+    }
+    [data-testid="stSidebar"] .stButton > button {
+        justify-content: flex-start; border-radius: 10px; min-height: 2.8rem;
+    }
+    [data-testid="stSidebar"] .stButton > button > div { justify-content: flex-start; }
     </style>
     """,
     unsafe_allow_html=True,
